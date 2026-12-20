@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <script>
+  (function () {
+    var log;
+    function show(text) {
+      if (!log) {
+        log = document.createElement("div");
+        log.style.cssText =
+          "position:fixed;left:10px;right:10px;top:10px;z-index:999999;padding:10px 12px;background:#7f1d1d;color:#fff;font:12px/1.45 monospace;border-radius:8px;max-height:50vh;overflow:auto;word-break:break-word;";
+        (document.body || document.documentElement).appendChild(log);
+      }
+      var row = document.createElement("div");
+      row.textContent = text;
+      log.appendChild(row);
+    }
+    window.addEventListener("error", function (e) {
+      var t = e.target;
+      if (t && (t.src || t.href)) {
+        show("Не найден файл: " + (t.src || t.href));
+      } else {
+        show("JS: " + (e.message || "ошибка") + " | " + (e.filename || "") + ":" + (e.lineno || ""));
+      }
+    }, true);
+  })();
+</script>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Личный портал — Снежная</title>
+
+  <!-- Шрифты с поддержкой кириллицы: Cormorant Garamond (меню/заголовки) + Inter (цифры/интерфейс) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="modules.css" />
+</head>
+<body data-route="home" data-dim="normal">
+  <!-- Слой фонового затемнения (регулируется кнопкой полумесяца и в настройках) -->
+  <div class="bg-dim-layer" aria-hidden="true"></div>
+
+  <!-- Слой плавного падающего снега -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- ================= ВЕРХНЯЯ ПАНЕЛЬ ================= -->
+  <header class="topbar">
+    <!-- Левая капсула поиска по разделам и быстрого перехода к выбору города -->
+    <div class="search-capsule-wrap" id="search-wrap">
+      <div class="search-capsule glass-surface">
+        <span class="search-icon search-icon--left" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="9" />
+            <ellipse cx="12" cy="12" rx="4" ry="9" />
+            <line x1="3" y1="9" x2="21" y2="9" />
+            <line x1="3" y1="15" x2="21" y2="15" />
+          </svg>
+        </span>
+        <input
+          type="text"
+          id="top-search-input"
+          class="search-input"
+          placeholder="Раздел или город…"
+          autocomplete="off"
+          aria-label="Поиск по разделам или городам"
+        />
+        <button
+          type="button"
+          class="search-icon search-icon--btn"
+          id="top-search-btn"
+          aria-label="Найти город или раздел"
+          title="Найти (или клавиша /)"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="16.5" y1="16.5" x2="21" y2="21" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Выпадающие подсказки поиска -->
+      <div class="search-dropdown glass-surface hidden" id="search-dropdown" role="listbox"></div>
+    </div>
+
+    <!-- Горизонтальная навигация (на ПК и планшетах) -->
+    <nav class="main-nav" aria-label="Основная навигация">
+      <a href="#home" class="nav-link active" data-route="home">Главная</a>
+      <span class="nav-diamond" aria-hidden="true"></span>
+      <a href="#schedule" class="nav-link" data-route="schedule">Расписание</a>
+      <span class="nav-diamond" aria-hidden="true"></span>
+      <a href="#teachers" class="nav-link" data-route="teachers">Преподаватели</a>
+      <span class="nav-diamond" aria-hidden="true"></span>
+      <a href="#calculator" class="nav-link" data-route="calculator">Калькулятор</a>
+      <span class="nav-diamond" aria-hidden="true"></span>
+      <a href="#calendar" class="nav-link" data-route="calendar">Календарь</a>
+    </nav>
+
+    <!-- Правая группа: мобильное меню + кнопка «Войти» -->
+    <div class="topbar-actions">
+      <button
+        type="button"
+        class="mobile-menu-btn glass-surface"
+        id="mobile-menu-btn"
+        aria-label="Открыть меню разделов"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <line x1="4" y1="7" x2="20" y2="7" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="17" x2="20" y2="17" />
+        </svg>
+      </button>
+
+      <button type="button" class="login-pill" id="login-btn">
+        <span class="login-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9.5" />
+            <circle cx="12" cy="9.5" r="3" fill="currentColor" stroke="none" />
+            <path d="M6.8 18.2c1.2-2.6 3.1-3.8 5.2-3.8s4 1.2 5.2 3.8" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="login-text">Войти</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Выпадающее мобильное меню -->
+  <nav class="mobile-nav glass-surface ornament-frame hidden" id="mobile-nav" aria-label="Мобильное меню">
+    <a href="#home" class="mobile-nav-link active" data-route="home">Главная</a>
+    <a href="#schedule" class="mobile-nav-link" data-route="schedule">Расписание пар</a>
+    <a href="#teachers" class="mobile-nav-link" data-route="teachers">Преподаватели</a>
+    <a href="#calculator" class="mobile-nav-link" data-route="calculator">Калькулятор оценки</a>
+    <a href="#calendar" class="mobile-nav-link" data-route="calendar">Учебный календарь</a>
+  </nav>
+
+  <!-- ================= ЛЕВЫЙ ВЕРТИКАЛЬНЫЙ ДОК (на мобильных — нижняя панель) ================= -->
+  <aside class="side-dock glass-surface" aria-label="Быстрые инструменты">
+    <span class="dock-ornament dock-ornament--top" aria-hidden="true"></span>
+
+    <button
+      type="button"
+      class="dock-btn active"
+      id="dock-home-btn"
+      data-action="home"
+      title="Главная"
+      aria-label="Перейти на главную"
+    >
+      <!-- Снежинка -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <line x1="12" y1="2.5" x2="12" y2="21.5" />
+        <line x1="3.8" y1="7.2" x2="20.2" y2="16.8" />
+        <line x1="20.2" y1="7.2" x2="3.8" y2="16.8" />
+        <polyline points="9.5,5 12,7.2 14.5,5" />
+        <polyline points="9.5,19 12,16.8 14.5,19" />
+        <polyline points="4.8,10.2 7.5,9.5 6.8,6.7" />
+        <polyline points="19.2,13.8 16.5,14.5 17.2,17.3" />
+        <polyline points="17.2,6.7 16.5,9.5 19.2,10.2" />
+        <polyline points="6.8,17.3 7.5,14.5 4.8,13.8" />
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      class="dock-btn"
+      id="dock-music-btn"
+      data-action="music"
+      title="Музыкальный плеер (SoundCloud + субтитры)"
+      aria-label="Открыть музыкальный плеер"
+      aria-expanded="false"
+    >
+      <!-- Нота -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 17.5V6.5l10-2v11" />
+        <circle cx="6.5" cy="17.5" r="2.5" />
+        <circle cx="16.5" cy="15.5" r="2.5" />
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      class="dock-btn"
+      id="dock-newyear-btn"
+      data-action="newyear"
+      title="Отсчёт до Нового года"
+      aria-label="Открыть отсчёт до Нового года"
+      aria-expanded="false"
+    >
+      <!-- 4-лучевая звезда -->
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2.2c.6 5.1 2.7 7.2 7.8 7.8-5.1.6-7.2 2.7-7.8 7.8-.6-5.1-2.7-7.2-7.8-7.8 5.1-.6 7.2-2.7 7.8-7.8z" transform="translate(0 2)" />
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      class="dock-btn"
+      id="dock-settings-btn"
+      data-action="settings"
+      title="Настройки портала"
+      aria-label="Открыть настройки"
+    >
+      <!-- Шестерёнка -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3.2" />
+        <path
+          d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.42 1.1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+        />
+      </svg>
+    </button>
+
+    <span class="dock-ornament dock-ornament--bottom" aria-hidden="true"></span>
+  </aside>
+
+  <!-- ================= ОСНОВНОЕ СОДЕРЖИМОЕ ================= -->
+  <main class="portal-main">
+    <!-- ========== РАЗДЕЛ 1: ГЛАВНАЯ (центр остаётся полностью открытым) ========== -->
+    <section id="view-home" class="view view--home active" aria-label="Главный экран">
+      <div class="right-widget-column">
+        <!-- Карточка погоды и времени -->
+        <div class="weather-card glass-surface ornament-frame">
+          <div class="weather-top">
+            <div class="weather-icon" id="weather-icon" aria-hidden="true">
+              <!-- Иконка подставляется из app.js по WMO-коду погоды -->
+            </div>
+
+            <div class="weather-info">
+              <div class="weather-desc" id="weather-desc">Загрузка…</div>
+              <div class="weather-temp" id="weather-temp">--°C</div>
+              <button
+                type="button"
+                class="weather-city-btn"
+                id="weather-city-btn"
+                title="Нажмите, чтобы сменить город"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" />
+                </svg>
+                <span id="weather-city-name">Усть-Каменогорск</span>
+              </button>
+              <div class="weather-status hidden" id="weather-status"></div>
+            </div>
+          </div>
+
+          <div class="weather-divider" aria-hidden="true"></div>
+
+          <div class="weather-bottom">
+            <span class="time-label">Время</span>
+            <svg class="time-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12,7 12,12 15.5,14" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <time class="time-value" id="clock-time">--:--</time>
+            <span class="time-meridiem hidden" id="clock-meridiem"></span>
+          </div>
+        </div>
+
+        <!-- Ряд из 4 компактных квадратных кнопок под карточкой -->
+        <div class="quick-actions-row">
+          <button
+            type="button"
+            class="quick-btn glass-surface"
+            id="quick-location-btn"
+            title="Определить моё местоположение / выбрать город"
+            aria-label="Выбрать город или определить местоположение"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="quick-btn glass-surface"
+            id="quick-ny-btn"
+            title="До Нового года"
+            aria-label="Показать сколько дней до Нового года"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <line x1="8" y1="3" x2="8" y2="7" />
+              <line x1="16" y1="3" x2="16" y2="7" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+              <path d="M12 12.6l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="quick-btn glass-surface"
+            id="quick-bell-btn"
+            title="Уведомления о парах"
+            aria-label="Открыть уведомления"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm6.36-6c-.85-.98-1.36-2.2-1.36-4V10a5 5 0 0 0-4-4.9V4a1 1 0 1 0-2 0v1.1A5 5 0 0 0 7 10v2c0 1.8-.51 3.02-1.36 4A1 1 0 0 0 6.4 17.6h11.2a1 1 0 0 0 .76-1.6z" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="quick-btn glass-surface"
+            id="quick-moon-btn"
+            title="Ночное затемнение фона и снег"
+            aria-label="Переключить интенсивность ночного затемнения"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M14.5 3.2a8.8 8.8 0 1 0 6.3 13.7 7 7 0 1 1-6.3-13.7z" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Компактный поповер «До Нового года: N дн.» -->
+        <div class="mini-popover glass-surface ornament-frame hidden" id="ny-quick-popover">
+          <div class="popover-title">До Нового года</div>
+          <div class="popover-highlight">
+            <span id="ny-quick-days">--</span> дн.
+          </div>
+          <div class="popover-sub" id="ny-quick-time">--:--:--</div>
+          <button type="button" class="gold-btn gold-btn--sm" id="ny-open-full-btn">
+            Открыть полный таймер
+          </button>
+        </div>
+
+        <!-- Компактная панель-заглушка уведомлений -->
+        <div class="mini-popover glass-surface ornament-frame hidden" id="bell-popover">
+          <div class="popover-header">
+            <div class="popover-title">Уведомления</div>
+            <button type="button" class="icon-close-sm" data-close-popover="bell-popover" aria-label="Закрыть">×</button>
+          </div>
+          <div class="notif-empty">
+            <span class="notif-badge">Скоро</span>
+            <p>Здесь появятся напоминания о начале пар, смене аудиторий и контрольных неделях.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== РАЗДЕЛ 2: РАСПИСАНИЕ ПАР (ЗАГЛУШКА) ========== -->
+    <!-- TODO [Модуль 2]: Подключить schedules.js — CRUD занятий с сохранением в localStorage -->
+    <section id="view-schedule" class="view view--section" aria-label="Расписание пар">
+      <div class="section-shell glass-surface ornament-frame">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Модуль · localStorage</p>
+            <h1 class="section-title">Расписание пар</h1>
+          </div>
+          <button type="button" class="gold-btn" data-stub-toast="Редактор пар с сохранением в localStorage будет добавлен в следующем шаге.">
+            + Добавить занятие
+          </button>
+        </div>
+
+        <p class="section-lead">
+          Личное расписание (группа 25-АУ-1 · ВКТУ им. Д. Серикбаева) с добавлением, редактированием и удалением пар. Все данные будут храниться локально в браузере.
+        </p>
+
+        <div class="stub-tabs" aria-hidden="true">
+          <span class="stub-tab active">Пн</span>
+          <span class="stub-tab">Вт</span>
+          <span class="stub-tab">Ср</span>
+          <span class="stub-tab">Чт</span>
+          <span class="stub-tab">Пт</span>
+          <span class="stub-tab">Сб</span>
+        </div>
+
+        <div class="stub-list">
+          <div class="stub-row">
+            <span class="stub-time">08:00 – 09:30</span>
+            <div class="stub-row-body">
+              <div class="stub-row-title">Слот для первой пары</div>
+              <div class="stub-row-meta">Аудитория · Преподаватель · Лекция / Практика</div>
+            </div>
+            <span class="stub-tag">Заглушка</span>
+          </div>
+          <div class="stub-row">
+            <span class="stub-time">09:40 – 11:10</span>
+            <div class="stub-row-body">
+              <div class="stub-row-title">Слот для второй пары</div>
+              <div class="stub-row-meta">Локальное сохранение JSON · Поддержка числитель / знаменатель</div>
+            </div>
+            <span class="stub-tag">Заглушка</span>
+          </div>
+          <div class="stub-row">
+            <span class="stub-time">11:20 – 12:50</span>
+            <div class="stub-row-body">
+              <div class="stub-row-title">Слот для третьей пары</div>
+              <div class="stub-row-meta">Редактирование в один клик · Подсветка текущей пары</div>
+            </div>
+            <span class="stub-tag">Заглушка</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== РАЗДЕЛ 3: ПРЕПОДАВАТЕЛИ (ЗАГЛУШКА) ========== -->
+    <!-- TODO [Модуль 3]: Подключить teachers.js — карточки-био и поиск по преподавателям -->
+    <section id="view-teachers" class="view view--section" aria-label="Преподаватели">
+      <div class="section-shell glass-surface ornament-frame">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Модуль · Карточки-био</p>
+            <h1 class="section-title">Преподаватели</h1>
+          </div>
+          <span class="status-pill">Каркас готов</span>
+        </div>
+
+        <p class="section-lead">
+          Здесь будут собраны расписания пар преподавателей, кафедры, аудитории и краткие карточки-био: какие предметы ведут и когда доступны для консультаций.
+        </p>
+
+        <div class="stub-grid-3">
+          <article class="stub-card">
+            <div class="stub-avatar" aria-hidden="true">◆</div>
+            <h2 class="stub-card-title">Карточка преподавателя</h2>
+            <p class="stub-card-text">ФИО · Кафедра · Контактные часы</p>
+            <div class="stub-chip-row">
+              <span class="stub-chip">Предметы</span>
+              <span class="stub-chip">Расписание</span>
+            </div>
+          </article>
+          <article class="stub-card">
+            <div class="stub-avatar" aria-hidden="true">◆</div>
+            <h2 class="stub-card-title">Карточка преподавателя</h2>
+            <p class="stub-card-text">ФИО · Кафедра · Контактные часы</p>
+            <div class="stub-chip-row">
+              <span class="stub-chip">Предметы</span>
+              <span class="stub-chip">Расписание</span>
+            </div>
+          </article>
+          <article class="stub-card">
+            <div class="stub-avatar" aria-hidden="true">◆</div>
+            <h2 class="stub-card-title">Карточка преподавателя</h2>
+            <p class="stub-card-text">ФИО · Кафедра · Контактные часы</p>
+            <div class="stub-chip-row">
+              <span class="stub-chip">Предметы</span>
+              <span class="stub-chip">Расписание</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== РАЗДЕЛ 4: КАЛЬКУЛЯТОР ИТОГОВОЙ ОЦЕНКИ (ЗАГЛУШКА БЕЗ ФОРМУЛЫ) ========== -->
+    <!-- TODO [Модуль 4]: Подключить calculator.js, когда будет передана точная формула расчёта -->
+    <section id="view-calculator" class="view view--section" aria-label="Калькулятор итоговой оценки">
+      <div class="section-shell glass-surface ornament-frame">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Модуль · Рейтинг и экзамен</p>
+            <h1 class="section-title">Калькулятор итоговой оценки</h1>
+          </div>
+          <span class="status-pill">Ожидает формулу</span>
+        </div>
+
+        <p class="section-lead">
+          Карточка подготовлена под ввод данных «Рейтинг 1 + Рейтинг 2 + экзамен». Точная формула не выдумывалась и будет подключена позже.
+        </p>
+
+        <div class="calc-stub-grid">
+          <label class="field-group">
+            <span>Рейтинг 1</span>
+            <input type="number" class="portal-input" placeholder="0 – 100" min="0" max="100" disabled />
+          </label>
+          <label class="field-group">
+            <span>Рейтинг 2</span>
+            <input type="number" class="portal-input" placeholder="0 – 100" min="0" max="100" disabled />
+          </label>
+          <label class="field-group">
+            <span>Экзамен</span>
+            <input type="number" class="portal-input" placeholder="0 – 100" min="0" max="100" disabled />
+          </label>
+        </div>
+
+        <div class="calc-stub-footer">
+          <div class="calc-result-box">
+            <span class="calc-result-label">Итоговый балл</span>
+            <strong class="calc-result-value">—</strong>
+            <span class="calc-result-note">Точная формула расчёта будет подключена позже</span>
+          </div>
+          <button
+            type="button"
+            class="gold-btn"
+            data-stub-toast="Формула ещё не задана — пришлите веса Рейтинга 1, Рейтинга 2 и экзамена, и я подключу расчёт."
+          >
+            Рассчитать
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== РАЗДЕЛ 5: УЧЕБНЫЙ КАЛЕНДАРЬ (ЗАГЛУШКА) ========== -->
+    <!-- TODO [Модуль 5]: Подключить calendar.js — интерактивный календарь семестров, праздников и контрольных недель -->
+    <section id="view-calendar" class="view view--section" aria-label="Учебный календарь">
+      <div class="section-shell glass-surface ornament-frame">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Модуль · Академический план</p>
+            <h1 class="section-title">Учебный календарь</h1>
+          </div>
+          <span class="status-pill">Каркас готов</span>
+        </div>
+
+        <p class="section-lead">
+          Здесь разместятся границы семестров, государственные праздники, контрольные недели, периоды пересдач и сессии.
+        </p>
+
+        <div class="stub-grid-2">
+          <div class="stub-card">
+            <h2 class="stub-card-title">Ближайшие контрольные точки</h2>
+            <ul class="stub-timeline">
+              <li><span class="tl-dot"></span><span>Семестр · Загрузка расписания дат</span></li>
+              <li><span class="tl-dot tl-dot--cyan"></span><span>Контрольные недели (РК1 / РК2)</span></li>
+              <li><span class="tl-dot"></span><span>Зимняя / летняя экзаменационная сессия</span></li>
+              <li><span class="tl-dot tl-dot--gold"></span><span>Каникулы и праздничные дни</span></li>
+            </ul>
+          </div>
+          <div class="stub-card">
+            <h2 class="stub-card-title">События на горизонте</h2>
+            <p class="stub-card-text">Интерактивная сетка месяцев появится после подключения данных учебного календаря.</p>
+            <div class="calendar-mini-placeholder">
+              <div class="cal-pill">Декабрь 2026</div>
+              <div class="cal-pill cal-pill--accent">1 января · Новый год</div>
+              <div class="cal-pill">Январь 2027</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= ВЫДВИЖНАЯ ПАНЕЛЬ: МУЗЫКАЛЬНЫЙ ПЛЕЕР (ЗАГЛУШКА) ================= -->
+  <!-- TODO [Модуль 7]: Подключить SoundCloud Widget API и синхронизированный парсер субтитров (.lrc) -->
+  <aside class="music-drawer glass-surface ornament-frame hidden" id="music-drawer" aria-label="Музыкальный плеер">
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <span class="drawer-badge">SoundCloud · скоро</span>
+        <h2 class="drawer-title">Плеер и субтитры</h2>
+      </div>
+      <button type="button" class="icon-close-sm" data-close-drawer="music-drawer" aria-label="Закрыть плеер">×</button>
+    </div>
+
+    <div class="player-track">
+      <div class="player-cover" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M9 17.5V6.5l10-2v11" />
+          <circle cx="6.5" cy="17.5" r="2.5" />
+          <circle cx="16.5" cy="15.5" r="2.5" />
+        </svg>
+      </div>
+      <div class="player-meta">
+        <div class="player-title">Трек не выбран</div>
+        <div class="player-artist">Источник: SoundCloud</div>
+      </div>
+    </div>
+
+    <div class="player-progress">
+      <div class="player-bar"><span class="player-bar-fill"></span></div>
+      <div class="player-times">
+        <span>00:00</span>
+        <span>00:00</span>
+      </div>
+    </div>
+
+    <div class="player-controls">
+      <button type="button" class="player-ctrl" data-stub-toast="Подключение SoundCloud-плейлистов планируется в следующем модуле." aria-label="Предыдущий трек">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6V6zm3.5 6l8.5 6V6l-8.5 6z" /></svg>
+      </button>
+      <button type="button" class="player-ctrl player-ctrl--play" id="player-play-btn" aria-label="Воспроизвести (заглушка)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+      </button>
+      <button type="button" class="player-ctrl" data-stub-toast="Подключение SoundCloud-плейлистов планируется в следующем модуле." aria-label="Следующий трек">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2V6zM6 18l8.5-6L6 6v12z" /></svg>
+      </button>
+    </div>
+
+    <div class="lyrics-preview">
+      <div class="lyrics-label">Синхронизированные субтитры</div>
+      <p class="lyric-line">Предпросмотр караоке-режима</p>
+      <p class="lyric-line lyric-line--active">Строка подсвечивается в такт треку ◆</p>
+      <p class="lyric-line">Поддержка таймкодов появится вместе с плеером</p>
+    </div>
+  </aside>
+
+  <!-- ================= МОДАЛЬНОЕ ОКНО: ОТСЧЁТ ДО НОВОГО ГОДА ================= -->
+  <div class="modal-backdrop hidden" id="newyear-modal" role="dialog" aria-modal="true" aria-labelledby="ny-modal-title">
+    <div class="modal-card modal-card--wide glass-surface ornament-frame">
+      <div class="modal-header">
+        <div>
+          <p class="section-eyebrow" id="ny-target-label">До 1 января</p>
+          <h2 class="modal-title" id="ny-modal-title">Отсчёт до Нового года</h2>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="newyear-modal" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="ny-grid">
+        <div class="ny-tile">
+          <span class="ny-num" id="ny-days">00</span>
+          <span class="ny-unit">дней</span>
+        </div>
+        <div class="ny-tile">
+          <span class="ny-num" id="ny-hours">00</span>
+          <span class="ny-unit">часов</span>
+        </div>
+        <div class="ny-tile">
+          <span class="ny-num" id="ny-minutes">00</span>
+          <span class="ny-unit">минут</span>
+        </div>
+        <div class="ny-tile">
+          <span class="ny-num" id="ny-seconds">00</span>
+          <span class="ny-unit">секунд</span>
+        </div>
+      </div>
+
+      <p class="modal-note" id="ny-tz-note">Часовой пояс синхронизирован с выбранным городом.</p>
+    </div>
+  </div>
+
+  <!-- ================= МОДАЛЬНОЕ ОКНО: ВЫБОР ГОРОДА ================= -->
+  <div class="modal-backdrop hidden" id="city-modal" role="dialog" aria-modal="true" aria-labelledby="city-modal-title">
+    <div class="modal-card glass-surface ornament-frame">
+      <div class="modal-header">
+        <div>
+          <p class="section-eyebrow">Погода · Open-Meteo</p>
+          <h2 class="modal-title" id="city-modal-title">Выбор города</h2>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="city-modal" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="city-search-row">
+        <input
+          type="text"
+          id="city-search-input"
+          class="portal-input"
+          placeholder="Введите город (например, Алматы)…"
+          autocomplete="off"
+        />
+        <button type="button" class="gold-btn gold-btn--sm" id="city-geo-btn">
+          По GPS
+        </button>
+      </div>
+
+      <div class="city-results" id="city-results">
+        <div class="city-hint">Введите минимум 2 символа для поиска или выберите быстрый вариант ниже.</div>
+      </div>
+
+      <div class="city-presets">
+        <span class="presets-label">Быстрый выбор:</span>
+        <div class="presets-list" id="city-presets-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= МОДАЛЬНОЕ ОКНО: НАСТРОЙКИ ================= -->
+  <div class="modal-backdrop hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card glass-surface ornament-frame">
+      <div class="modal-header">
+        <div>
+          <p class="section-eyebrow">Локальная конфигурация</p>
+          <h2 class="modal-title" id="settings-modal-title">Настройки</h2>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="settings-modal" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="settings-list">
+        <div class="setting-row">
+          <div>
+            <div class="setting-name">Город и часовой пояс</div>
+            <div class="setting-desc" id="settings-city-label">Усть-Каменогорск · Asia/Almaty</div>
+          </div>
+          <button type="button" class="gold-btn gold-btn--sm" id="settings-change-city-btn">Изменить</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-name">Единицы температуры</div>
+            <div class="setting-desc">Переключается мгновенно без повторного запроса</div>
+          </div>
+          <div class="segmented" role="group" aria-label="Единицы температуры">
+            <button type="button" class="seg-btn active" data-unit="C">°C</button>
+            <button type="button" class="seg-btn" data-unit="F">°F</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-name">Формат часов</div>
+            <div class="setting-desc">Отображение времени на карточке справа</div>
+          </div>
+          <div class="segmented" role="group" aria-label="Формат времени">
+            <button type="button" class="seg-btn active" data-clock="24">24 ч</button>
+            <button type="button" class="seg-btn" data-clock="12">12 ч</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-name">Падающий снег</div>
+            <div class="setting-desc">Плавная анимация на холсте &lt;canvas&gt;</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="settings-snow-toggle" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-name">Затемнение фона</div>
+            <div class="setting-desc">Подстраивается под яркость обоев bg.png</div>
+          </div>
+          <div class="segmented" role="group" aria-label="Затемнение фона">
+            <button type="button" class="seg-btn" data-dim="light">Светло</button>
+            <button type="button" class="seg-btn active" data-dim="normal">Норма</button>
+            <button type="button" class="seg-btn" data-dim="deep">Ночь</button>
+          </div>
+        </div>
+
+        <div class="setting-row setting-row--stack">
+          <div>
+            <div class="setting-name">Резервная копия настроек и данных</div>
+            <div class="setting-desc">Экспорт и импорт в JSON (будет расширено на расписание)</div>
+          </div>
+          <div class="btn-pair">
+            <button
+              type="button"
+              class="gold-btn gold-btn--sm gold-btn--ghost"
+              id="settings-export-btn"
+            >
+              Экспорт JSON
+            </button>
+            <button
+              type="button"
+              class="gold-btn gold-btn--sm gold-btn--ghost"
+              id="settings-import-btn"
+            >
+              Импорт JSON
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= МОДАЛЬНОЕ ОКНО: ВХОД (ЗАГЛУШКА) ================= -->
+  <div class="modal-backdrop hidden" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+    <div class="modal-card modal-card--sm glass-surface ornament-frame">
+      <div class="modal-header">
+        <div>
+          <p class="section-eyebrow">Синхронизация · скоро</p>
+          <h2 class="modal-title" id="login-modal-title">Вход в профиль</h2>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="login-modal" aria-label="Закрыть">×</button>
+      </div>
+
+      <p class="modal-note modal-note--top">
+        Сейчас портал работает полностью автономно в вашем браузере. В будущих версиях здесь появится синхронизация расписания и настроек между устройствами.
+      </p>
+
+      <form id="login-stub-form" class="login-form">
+        <label class="field-group">
+          <span>Имя профиля или эл. почта</span>
+          <input type="text" class="portal-input" placeholder="Скоро будет доступно" disabled />
+        </label>
+        <label class="field-group">
+          <span>Пароль</span>
+          <input type="password" class="portal-input" placeholder="••••••••" disabled />
+        </label>
+        <button type="submit" class="cream-btn">Продолжить локально</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Контейнер всплывающих уведомлений (тостов) -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Классический скрипт (без type="module"), чтобы проект работал даже напрямую через file:// и в Acode -->
+  <script src="app.js" defer></script>
+  <script src="modules.js" defer></script>
+</body>
+</html>

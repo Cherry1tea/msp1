@@ -1,0 +1,1037 @@
+/* ==========================================================================
+   МОДУЛИ ПОРТАЛА: Расписание, Преподаватели, Калькулятор
+   Использует палитру и переменные :root из основного styles.css
+   ========================================================================== */
+
+/* ---------- Общие вспомогательные классы ---------- */
+.mod-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.mod-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mod-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mod-tab {
+  position: relative;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-soft);
+  border: 1px solid var(--gold-hairline);
+  background: rgba(242, 234, 214, 0.04);
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.mod-tab:hover {
+  color: var(--text-main);
+  border-color: var(--gold-border);
+}
+
+.mod-tab.active {
+  color: var(--ice-bright);
+  border-color: var(--ice-bright);
+  background: var(--ice-glow-soft);
+  box-shadow: 0 0 12px rgba(124, 232, 255, 0.2);
+}
+
+.mod-tab--today::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+}
+
+.mod-tab-count {
+  margin-left: 5px;
+  font-size: 0.72rem;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+
+.mod-chip {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  color: var(--text-soft);
+  border: 1px solid var(--gold-hairline);
+  background: rgba(9, 17, 34, 0.45);
+  transition: all var(--transition-fast);
+}
+
+.mod-chip:hover {
+  border-color: var(--gold-border);
+  color: var(--text-main);
+}
+
+.mod-chip.active {
+  color: #e8fcff;
+  border-color: var(--ice-bright);
+  background: rgba(124, 232, 255, 0.16);
+}
+
+/* ---------- Баннер текущей / ближайшей пары ---------- */
+.now-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 13px 16px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(124, 232, 255, 0.42);
+  background: linear-gradient(90deg, rgba(124, 232, 255, 0.13) 0%, rgba(18, 28, 49, 0.6) 100%);
+}
+
+.now-banner--idle {
+  border-color: var(--gold-hairline);
+  background: rgba(242, 234, 214, 0.04);
+}
+
+.now-banner-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ice-bright);
+  margin-bottom: 2px;
+}
+
+.now-banner--idle .now-banner-label {
+  color: var(--gold-bright);
+}
+
+.now-banner-main {
+  font-size: 0.94rem;
+  color: var(--text-main);
+  font-weight: 500;
+}
+
+.now-banner-meta {
+  font-size: 0.82rem;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Карточки пар (Расписание) ---------- */
+.lesson-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.lesson-card {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--gold-hairline);
+  background: rgba(242, 234, 214, 0.04);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.lesson-card:hover {
+  border-color: var(--gold-border);
+  background: rgba(242, 234, 214, 0.065);
+}
+
+.lesson-card--now {
+  border-color: var(--ice-bright);
+  background: rgba(124, 232, 255, 0.1);
+  box-shadow: 0 0 18px rgba(124, 232, 255, 0.22);
+}
+
+.lesson-card--past {
+  opacity: 0.62;
+}
+
+.lesson-time-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-time-range {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  white-space: nowrap;
+}
+
+.lesson-room {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  background: rgba(9, 17, 34, 0.58);
+  border: 1px solid var(--gold-hairline);
+}
+
+.lesson-body {
+  min-width: 0;
+}
+
+.lesson-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.lesson-subject {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-main);
+  line-height: 1.3;
+}
+
+.lesson-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 0.82rem;
+  color: var(--text-soft);
+}
+
+.lesson-teacher-link {
+  color: var(--text-soft);
+  text-decoration: underline;
+  text-decoration-color: rgba(216, 199, 155, 0.45);
+  text-underline-offset: 3px;
+  text-align: left;
+  transition: color var(--transition-fast);
+}
+
+.lesson-teacher-link:hover {
+  color: var(--ice-bright);
+  text-decoration-color: var(--ice-bright);
+}
+
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.type-badge--lec {
+  color: #f3dfa6;
+  background: rgba(216, 199, 155, 0.16);
+  border-color: rgba(216, 199, 155, 0.42);
+}
+
+.type-badge--prac {
+  color: #9df0ff;
+  background: rgba(124, 232, 255, 0.14);
+  border-color: rgba(124, 232, 255, 0.4);
+}
+
+.type-badge--lab {
+  color: #c6d5ff;
+  background: rgba(132, 162, 255, 0.16);
+  border-color: rgba(132, 162, 255, 0.42);
+}
+
+.type-badge--pe {
+  color: #b7f0dc;
+  background: rgba(125, 224, 191, 0.13);
+  border-color: rgba(125, 224, 191, 0.36);
+}
+
+.now-pill {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #09132a;
+  background: var(--ice-bright);
+  letter-spacing: 0.04em;
+}
+
+.lesson-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--gold-hairline);
+  background: rgba(9, 17, 34, 0.5);
+  color: var(--text-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.mini-icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.mini-icon-btn:hover {
+  border-color: var(--gold-bright);
+  color: var(--text-main);
+  background: rgba(216, 199, 155, 0.14);
+}
+
+.mini-icon-btn--danger:hover {
+  border-color: rgba(255, 132, 132, 0.65);
+  color: #ffabab;
+  background: rgba(255, 92, 92, 0.14);
+}
+
+/* Режим «Вся неделя» */
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.week-day-box {
+  padding: 15px;
+  border-radius: 14px;
+  border: 1px solid var(--gold-hairline);
+  background: rgba(242, 234, 214, 0.035);
+}
+
+.week-day-box--today {
+  border-color: var(--ice-bright);
+  background: rgba(124, 232, 255, 0.06);
+}
+
+.week-day-title {
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-serif);
+  font-size: 1.28rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.week-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.week-mini-item {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(9, 17, 34, 0.5);
+  border: 1px solid rgba(216, 199, 155, 0.16);
+}
+
+.week-mini-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 3px;
+}
+
+.week-mini-subject {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+  line-height: 1.3;
+}
+
+.week-mini-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.mod-empty {
+  padding: 30px 18px;
+  text-align: center;
+  border-radius: 14px;
+  border: 1px dashed var(--gold-hairline);
+  color: var(--text-soft);
+  font-size: 0.92rem;
+}
+
+/* ---------- Форма в модалке добавления/редактирования пары ---------- */
+.mod-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.mod-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.mod-form-row--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.portal-select,
+.portal-textarea {
+  width: 100%;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--gold-border);
+  background: rgba(9, 17, 34, 0.78);
+  color: var(--text-main);
+  font-size: 0.92rem;
+  outline: none;
+  font-family: inherit;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.portal-select {
+  height: 44px;
+}
+
+.portal-textarea {
+  min-height: 76px;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.portal-select:focus,
+.portal-textarea:focus {
+  border-color: var(--ice-bright);
+  box-shadow: 0 0 12px rgba(124, 232, 255, 0.22);
+}
+
+.mod-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Модуль: Преподаватели ---------- */
+.teacher-search-wrap {
+  margin-bottom: 18px;
+}
+
+.teachers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.teacher-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--gold-hairline);
+  background: rgba(242, 234, 214, 0.04);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.teacher-card--highlight {
+  border-color: var(--ice-bright);
+  box-shadow: 0 0 22px rgba(124, 232, 255, 0.34);
+}
+
+.teacher-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.teacher-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid var(--gold-bright);
+  background: radial-gradient(circle at 30% 30%, rgba(124, 232, 255, 0.24), rgba(14, 23, 42, 0.88));
+  color: var(--text-main);
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.teacher-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.28rem;
+  font-weight: 600;
+  line-height: 1.18;
+  color: var(--text-main);
+}
+
+.teacher-rank {
+  font-size: 0.78rem;
+  color: var(--gold-bright);
+  margin-top: 3px;
+}
+
+.teacher-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.teacher-subject-pill {
+  font-size: 0.76rem;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  color: var(--text-soft);
+  border: 1px solid var(--gold-hairline);
+  background: rgba(9, 17, 34, 0.45);
+}
+
+.teacher-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gold-hairline);
+}
+
+.teacher-slot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.teacher-slot-day {
+  color: var(--gold-bright);
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.teacher-bio-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed rgba(216, 199, 155, 0.3);
+  background: rgba(9, 17, 34, 0.42);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+
+.teacher-bio-box--empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.teacher-bio-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.teacher-card-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- Модуль: Калькулятор оценки ---------- */
+.calc-formula-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 16px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--gold-hairline);
+  background: rgba(9, 17, 34, 0.55);
+  font-size: 0.88rem;
+  color: var(--text-soft);
+}
+
+.calc-formula-code {
+  color: var(--ice-bright);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-subject-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.calc-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.calc-warning {
+  padding: 9px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  color: #ffc2c2;
+  border: 1px solid rgba(255, 130, 130, 0.45);
+  background: rgba(180, 48, 48, 0.22);
+}
+
+.calc-output-panel {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 1.45fr);
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.calc-total-card {
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--gold-border);
+  background: radial-gradient(circle at 20% 20%, rgba(124, 232, 255, 0.14), rgba(9, 17, 34, 0.7));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.calc-total-label {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.calc-total-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.calc-total-num {
+  font-size: clamp(2.1rem, 4vw, 2.75rem);
+  font-weight: 700;
+  color: var(--ice-bright);
+  line-height: 1.02;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-grade-pill {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #09132a;
+  background: var(--gold-bright);
+}
+
+.calc-grade-pill--ice {
+  background: var(--ice-bright);
+}
+
+.calc-grade-pill--fail {
+  background: #ff9c9c;
+}
+
+.calc-total-sub {
+  font-size: 0.84rem;
+  color: var(--text-soft);
+}
+
+.calc-breakdown-card {
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--gold-hairline);
+  background: rgba(9, 17, 34, 0.5);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.calc-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+  color: var(--text-soft);
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(216, 199, 155, 0.14);
+}
+
+.calc-stat-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.calc-stat-val {
+  color: var(--text-main);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-target-box {
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--gold-hairline);
+  background: rgba(242, 234, 214, 0.035);
+  margin-bottom: 18px;
+}
+
+.calc-target-title {
+  margin: 0 0 10px;
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.calc-target-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.target-chip {
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--gold-hairline);
+  background: rgba(9, 17, 34, 0.52);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.target-chip-goal {
+  font-size: 0.72rem;
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.target-chip-val {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.target-chip--done .target-chip-val {
+  color: #b7f0dc;
+}
+
+.target-chip--impossible {
+  opacity: 0.6;
+}
+
+.target-chip--impossible .target-chip-val {
+  color: #ffabab;
+  font-size: 0.78rem;
+}
+
+/* Сохранённые предметы в калькуляторе */
+.saved-grades-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.saved-grades-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.saved-grade-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, 62px) 92px auto;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--gold-hairline);
+  background: rgba(9, 17, 34, 0.5);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.saved-grade-name {
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.saved-grade-cell {
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.saved-grade-total {
+  text-align: right;
+  font-weight: 700;
+  color: var(--ice-bright);
+}
+
+/* Поповер колокольчика с реальными ближайшими парами */
+.bell-item {
+  padding: 8px 10px;
+  margin-top: 7px;
+  border-radius: 10px;
+  border: 1px solid var(--gold-hairline);
+  background: rgba(9, 17, 34, 0.5);
+}
+
+.bell-item--now {
+  border-color: var(--ice-bright);
+  background: rgba(124, 232, 255, 0.12);
+}
+
+.bell-item-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.bell-item-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-top: 2px;
+}
+
+.bell-open-btn {
+  margin-top: 10px;
+  width: 100%;
+}
+
+/* ---------- Адаптивность модулей ---------- */
+@media (max-width: 960px) {
+  .teachers-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .calc-output-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .calc-target-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .lesson-card {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .lesson-time-col {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lesson-controls {
+    justify-content: flex-end;
+  }
+
+  .calc-subject-row,
+  .calc-inputs-grid,
+  .mod-form-row,
+  .mod-form-row--3 {
+    grid-template-columns: 1fr;
+  }
+
+  .calc-target-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .saved-grade-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+
+  .saved-grade-cell {
+    display: none;
+  }
+}
+/* ==========================================================================
+   КАСТОМНЫЙ КУРСОР (ПК + планшет с мышью, включая Xiaomi Pad 6)
+   Векторный SVG без прицела-плюсика, точка клика — острый носик (2 2)
+   ========================================================================== */
+:root {
+  --cursor-default: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='32'%20height='32'%20viewBox='0%200%2032%2032'%3E%3Cpath%20d='M2%202%20Q13%208.2%2027%208%20Q23%2016.5%2026%2025%20Q16.5%2023%208%2027%20Q8.2%2013%202%202%20Z'%20fill='none'%20stroke='%231e293b'%20stroke-opacity='0.28'%20stroke-width='2.3'%20stroke-linejoin='round'/%3E%3Cpath%20d='M2%202%20Q13%208.2%2027%208%20Q23%2016.5%2026%2025%20Q16.5%2023%208%2027%20Q8.2%2013%202%202%20Z'%20fill='%23fafbf3'%20stroke='%23858a82'%20stroke-width='1.1'%20stroke-linejoin='round'/%3E%3Cpath%20d='M2%202%20L13%2013%20Q13.2%2019.2%208%2027%20Q8.2%2013%202%202%20Z'%20fill='%23e2ebd9'/%3E%3Cpath%20d='M13%2013%20Q19.2%2013.2%2027%208%20Q23%2016.5%2026%2025%20Q16.5%2023%208%2027%20Q13.2%2019.2%2013%2013%20Z'%20fill='%23f2a200'/%3E%3Cpath%20d='M13%2013%20Q19.2%2013.2%2027%208%20L8%2027%20Q13.2%2019.2%2013%2013%20Z'%20fill='%23ffba00'/%3E%3Cpath%20d='M14.3%2014.3%20L19.2%2013.9%20L13.9%2019.2%20Z'%20fill='%23ffeb1a'/%3E%3Cpath%20d='M2%202%20Q13%208.2%2027%208%20Q23%2016.5%2026%2025%20Q16.5%2023%208%2027%20Q8.2%2013%202%202%20Z'%20fill='none'%20stroke='%238c9189'%20stroke-width='1'%20stroke-linejoin='round'/%3E%3C/svg%3E") 2 2, auto;
+  --cursor-pointer: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='32'%20height='32'%20viewBox='0%200%2032%2032'%3E%3Cpath%20d='M2%202%20Q13%208.2%2027%208%20Q23%2016.5%2026%2025%20Q16.5%2023%208%2027%20Q8.2%2013%202%202%20Z'%20fill='none'%20stroke='%237ce8ff'%20stroke-opacity='0.72'%20stroke-width='2.8'%20stroke-linejoin='round'/%3E%3Cpath%20d='M2%202%20Q13%208.2%2027%208%20Q23%2016.5%2026%2025%20Q16.5%2023%208%2027%20Q8.2%2013%202%202%20Z'%20fill='%23ffffff'%20stroke='%23727d87'%20stroke-width='1.05'%20stroke-linejoin='round'/%3E%3Cpath%20d='M2%202%20L13%2013%20Q13.2%2019.2%208%2027%20Q8.2%2013%202%202%20Z'%20fill='%23e8f6ff'/%3E%3Cpath%20d='M13%2013%20Q19.2%2013.2%2027%208%20Q23%2016.5%2026%2025%20Q16.5%2023%208%2027%20Q13.2%2019.2%2013%2013%20Z'%20fill='%23ffae00'/%3E%3Cpath%20d='M13%2013%20Q19.2%2013.2%2027%208%20L8%2027%20Q13.2%2019.2%2013%2013%20Z'%20fill='%23ffca14'/%3E%3Cpath%20d='M14.3%2014.3%20L19.2%2013.9%20L13.9%2019.2%20Z'%20fill='%23fff652'/%3E%3Cpath%20d='M2%202%20Q13%208.2%2027%208%20Q23%2016.5%2026%2025%20Q16.5%2023%208%2027%20Q8.2%2013%202%202%20Z'%20fill='none'%20stroke='%23727d87'%20stroke-width='1'%20stroke-linejoin='round'/%3E%3C/svg%3E") 2 2, pointer;
+}
+
+@media (any-hover: hover) and (any-pointer: fine) {
+  html,
+  body {
+    cursor: var(--cursor-default);
+  }
+
+  a,
+  button,
+  select,
+  summary,
+  [role="button"],
+  label.toggle-switch,
+  .nav-link,
+  .mobile-nav-link,
+  .dock-btn,
+  .quick-btn,
+  .login-pill,
+  .weather-city-btn,
+  .gold-btn,
+  .cream-btn,
+  .icon-close,
+  .icon-close-sm,
+  .seg-btn,
+  .player-ctrl,
+  .mod-tab,
+  .mod-chip,
+  .mini-icon-btn,
+  .lesson-teacher-link {
+    cursor: var(--cursor-pointer);
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="password"],
+  input[type="search"],
+  input[type="time"],
+  textarea,
+  [contenteditable="true"] {
+    cursor: text;
+  }
+
+  input:disabled,
+  button:disabled,
+  select:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Динамическое включение для планшетов Android / Xiaomi Pad 6 при движении мыши */
+html.mouse-active,
+html.mouse-active body {
+  cursor: var(--cursor-default);
+}
+
+html.mouse-active :is(
+  a,
+  button,
+  select,
+  summary,
+  [role="button"],
+  label.toggle-switch,
+  .nav-link,
+  .mobile-nav-link,
+  .dock-btn,
+  .quick-btn,
+  .login-pill,
+  .weather-city-btn,
+  .gold-btn,
+  .cream-btn,
+  .icon-close,
+  .icon-close-sm,
+  .seg-btn,
+  .player-ctrl,
+  .mod-tab,
+  .mod-chip,
+  .mini-icon-btn,
+  .lesson-teacher-link
+) {
+  cursor: var(--cursor-pointer);
+}
+
+html.mouse-active :is(
+  input[type="text"],
+  input[type="number"],
+  input[type="password"],
+  input[type="search"],
+  input[type="time"],
+  textarea,
+  [contenteditable="true"]
+) {
+  cursor: text;
+}
+
+html.mouse-active :is(input, button, select, textarea):disabled {
+  cursor: not-allowed;
+}
